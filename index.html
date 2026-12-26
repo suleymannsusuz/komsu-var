@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Komşu Var!</title>
+<script>if(self===top&&innerWidth>=600)location.replace("telefon.html")</script>
+<meta name="claude:search" content="Komşu Var! is a small Turkish puzzle game: drag tenants into flats of an apartment building so their wishes are met, then handle surprise events. Drawn portraits, a cutaway building, played with one finger.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#1f2147;color:#2b2340;min-height:100dvh;display:flex;justify-content:center;user-select:none}
+main{width:100%;max-width:420px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+header{color:#fff;text-align:center}
+header h1{font-size:26px}
+header p{font-size:14px;opacity:.8}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #4de1ff;outline-offset:2px}
+#levels{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#levels button{background:#3d4270;color:#fff;border-radius:20px;padding:4px 14px;font-size:13px;font-weight:700}
+#levels button[aria-current=true]{background:#ffcf33;color:#2b2340}
+#levels button:disabled{opacity:.45;cursor:default}
+.six{gap:7px}
+.six header p{display:none}
+.six .flat{height:100px}
+.six .flat .tenant .face{font-size:28px}
+.six #door{grid-template-columns:repeat(6,1fr);gap:4px;min-height:68px}
+.six .who{font-size:11px}
+.six .who .face{font-size:26px}
+svg.portrait{display:block;width:100%;height:auto}
+.flat .tenant svg.portrait{position:static;width:78px;height:94px;filter:drop-shadow(0 2px 3px #0006)}
+.flat .tenant b{margin-top:-3px;position:relative}
+.six .flat .tenant svg.portrait{width:62px;height:74px}
+.who svg.portrait{max-width:66px}
+#ghost svg{width:80px;height:96px}
+li svg.portrait{width:44px;height:53px;margin:auto}
+#bubble.alert{background:#ffcf33;font-weight:700}
+.flat{touch-action:none}
+.flat.sel{outline:4px solid #4de1ff;outline-offset:-4px}
+#roof{display:block;width:100%;margin-bottom:-2px}
+#house{display:grid;grid-template-columns:1fr 30px 1fr;background:#c9775a;border:6px solid #a85a43;border-bottom:0}
+.flat{position:relative;height:138px;overflow:hidden;background:#000;border-bottom:9px solid #7d4332}
+.flat>svg{position:absolute;inset:0;width:100%;height:100%}
+.flat .tenant{position:absolute;left:0;right:0;bottom:4px;display:flex;flex-direction:column;align-items:center}
+.flat .tenant .face{font-size:38px}
+.flat .tenant b{font-size:12px;background:#fff;border-radius:8px;padding:0 8px}
+.flat .no{position:absolute;top:4px;left:4px;background:#f7d774;color:#5a3418;font-size:11px;font-weight:800;border-radius:4px;padding:0 5px}
+.flat.over{outline:4px solid #4de1ff;outline-offset:-4px}
+.flat.bad::after{content:"💢";position:absolute;inset:0;font-size:30px;text-align:right;padding:4px 6px;background:#ff3b2455;animation:blink .5s 4 alternate}
+.stairs{background:#e9d8bd repeating-linear-gradient(155deg,transparent 0 12px,#a98f6d 12px 15px);border-bottom:9px solid #7d4332;border-inline:3px solid #7d4332}
+#ground{display:block;width:100%;margin-top:-1px}
+#bubble{background:#fff;border-radius:14px;padding:10px 12px;min-height:58px;font-size:15px;text-align:center;display:flex;align-items:center;justify-content:center}
+#door{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-height:92px}
+.who{background:#fff;border-radius:12px;padding:6px 2px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;touch-action:none}
+.who.sel{background:#4de1ff}
+.face{font-size:34px;line-height:1.2}
+.big{background:#ffcf33;border-radius:14px;padding:14px;font-size:19px;font-weight:800;width:100%}
+.big:disabled{opacity:.4;cursor:default}
+#ghost{position:fixed;pointer-events:none;font-size:52px;transform:translate(-50%,-70%);display:none;z-index:9}
+#panel{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:420px;background:#fff;border-radius:20px 20px 0 0;padding:16px;display:none;flex-direction:column;gap:8px;text-align:center;box-shadow:0 -8px 30px #0007;max-height:55dvh;overflow:auto}
+#panel h2{font-size:21px}
+#panel li{list-style:none;font-size:14px;margin-bottom:6px}
+.shake{animation:shake .15s 8 alternate}
+@keyframes shake{from{transform:translateX(-7px) rotate(-1deg)}to{transform:translateX(7px) rotate(1deg)}}
+@keyframes blink{to{background:#ff3b2488}}
+@media (prefers-reduced-motion:reduce){.shake,.flat.bad::after{animation:none}}
+/* cephe */
+body{background:radial-gradient(1.5px 1.5px at 12% 9%,#fff 99%,transparent),radial-gradient(1px 1px at 83% 6%,#fff 99%,transparent),radial-gradient(1px 1px at 68% 16%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 92% 22%,#fff 99%,transparent),radial-gradient(1px 1px at 5% 27%,#fff 99%,transparent),linear-gradient(#0e1233,#252a5c 55%,#3d3f74)}
+#roof{margin-bottom:-1px;position:relative;z-index:1}
+#house{gap:0 0;padding:0 7px;border:0;background:repeating-linear-gradient(0deg,transparent 0 9px,#6f3327 9px 10px),repeating-linear-gradient(90deg,#8f4636 0 21px,#6f3327 21px 22px);box-shadow:0 10px 24px #0006}
+.flat{border:4px solid #e8dcc8;border-bottom:9px solid #cdbfa6;margin:4px 0 2px;box-shadow:0 3px 6px #0007;border-radius:2px}
+.six .flat{margin:3px 0 1px}
+.stairs{background:none;border:0;border-inline:3px solid #cdbfa6;position:relative;overflow:hidden}
+.stairs svg{position:absolute;inset:0;width:100%;height:100%}
+#ground{margin-top:0;box-shadow:0 10px 24px #0006}
+.flat .no{background:linear-gradient(#f7dc8a,#d9ac45);box-shadow:0 1px 3px #0008;top:3px;left:3px}
+.flat .tenant b{box-shadow:0 2px 4px #0006}
+.eight{gap:5px}
+.eight .flat{height:80px;margin:2px 0 0;border-width:3px 3px 6px}
+.eight .flat .tenant{bottom:1px}
+.eight .flat .tenant svg.portrait{width:52px;height:62px}
+.eight .flat .tenant b{font-size:10px}
+.eight #bubble{min-height:54px;font-size:14px}
+.eight #door{grid-template-columns:repeat(8,1fr);gap:3px;min-height:58px}
+.eight .who{font-size:9px;border-radius:8px;padding:2px 0}
+.eight .big{padding:11px}
+#levels{gap:5px}
+#levels button{white-space:nowrap;padding:4px 8px;font-size:12px}
+/* üst kısım */
+header h1{font-size:30px;font-weight:900;letter-spacing:-.5px;color:#fff;text-shadow:0 3px 0 #0b0e2a,0 0 18px #7f8bff66}
+header h1 span{display:inline-block;background:linear-gradient(#ffe27a,#ffb627);color:#4a2410;text-shadow:none;border-radius:10px;padding:0 10px;transform:rotate(-4deg);box-shadow:0 3px 0 #a8660f,0 6px 14px #0007}
+header p{display:inline-block;margin-top:7px;font-size:12px;color:#d5d9ff;background:#ffffff14;border:1px solid #ffffff24;border-radius:20px;padding:2px 12px;opacity:1}
+#levels{position:relative;justify-content:center;gap:18px;margin-top:8px}
+#levels button{position:relative;z-index:1;width:36px;height:36px;padding:0;border-radius:50%;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(#545b9c,#363b70);box-shadow:0 3px 0 #1c1f45,inset 0 1px 0 #ffffff33}
+#levels button+button::before{content:"";position:absolute;right:100%;top:50%;width:18px;height:3px;margin-top:-1px;background:#ffffff2b}
+#levels button.done{background:linear-gradient(#55c98a,#2d9460);box-shadow:0 3px 0 #17593a}
+#levels button[aria-current=true]{background:linear-gradient(#ffe27a,#ffb627);color:#4a2410;box-shadow:0 3px 0 #a8660f,0 0 0 3px #ffffff55,0 0 16px #ffd45c}
+#levels button:disabled{opacity:.5;font-size:13px}
+#bubble{position:relative;justify-content:flex-start;gap:10px;text-align:left;background:linear-gradient(#fff,#f1f0fb);border-radius:18px;padding:8px 12px;box-shadow:0 4px 0 #b9b6dc,0 8px 18px #0006;margin-bottom:6px}
+#bubble::after{content:"";position:absolute;left:34px;top:100%;border:9px solid transparent;border-top-color:#f1f0fb;border-bottom:0;margin-top:2px}
+#who{flex:0 0 42px;height:42px;border-radius:50%;background:#e3e1f7;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:22px}
+#who svg.portrait{width:44px;height:53px;margin-top:8px}
+#words{flex:1;line-height:1.35}
+#bubble.alert{background:linear-gradient(#ffe27a,#ffc53d);box-shadow:0 4px 0 #c4861a,0 8px 18px #0006}
+#bubble.alert::after{border-top-color:#ffc53d}
+#bubble.alert #who{background:#fff8}
+.six header p,.eight header p{display:none}
+.eight header h1{font-size:25px}
+.eight #levels button{width:32px;height:32px}
+.eight #who{flex-basis:36px;height:36px}
+.eight #who svg.portrait{width:38px;height:46px}
+main:not(.six) .flat{height:126px}
+/* v2: araç çubuğu, istek kartları, sahneler, harita */
+header{position:relative}
+.icon{position:absolute;top:0;width:36px;height:36px;border-radius:12px;background:#ffffff1c;border:1px solid #ffffff30;font-size:17px}
+#openmap{left:0}#mute{right:0}
+#building{position:relative}
+#hearts{position:absolute;top:2px;left:0;z-index:2;font-size:12px;letter-spacing:1px}
+#actions{display:flex;gap:8px}
+#actions .big{flex:1}
+.tool{flex:0 0 58px;border-radius:14px;background:#fff;font-size:21px;box-shadow:0 3px 0 #b9b6dc;position:relative}
+.tool small{position:absolute;top:2px;right:6px;font-size:11px;font-weight:900}
+.tool:disabled{opacity:.4}
+.flat.hint{outline:4px solid #ffd45c;outline-offset:-4px;animation:pulse .7s infinite alternate}
+@keyframes pulse{to{outline-color:#fff}}
+#rules{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:420px;max-height:72dvh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0008;z-index:12;display:none;flex-direction:column;gap:8px}
+#rules.open{display:flex}
+#rules h2{font-size:16px;text-align:center}
+#rules ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+#rules li{display:flex;align-items:center;gap:8px;background:#f2f1fb;border-radius:12px;padding:3px 8px;font-size:13px}
+#rules li span{flex:1}
+#rules li svg.portrait{width:30px;height:36px;flex:none;margin:0}
+#rules li i{font-style:normal;font-size:10px;font-weight:900;border-radius:6px;padding:1px 6px;background:#ffc53d}
+#rules li.new{background:#fff0c2}
+#rules li.old{opacity:.55;text-decoration:line-through}
+#rules li.old i{background:#d8d6e6}
+@media (min-width:1000px){
+  #rules{display:flex;left:calc(50% + 226px);right:auto;bottom:auto;top:16px;width:260px;max-height:calc(100dvh - 32px);border-radius:18px;margin:0}
+  #openrules,#ruleclose{display:none}
+}
+#fx{position:fixed;inset:0;z-index:15;display:none;overflow:hidden;cursor:pointer}
+.shout{position:absolute;max-width:230px;background:#fff;border:3px solid #ff5340;border-radius:18px;padding:8px 12px;font-size:15px;font-weight:900;color:#8c1f14;text-align:center;box-shadow:0 8px 20px #0008;animation:pop .35s cubic-bezier(.2,2.2,.5,1) both}
+@keyframes pop{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+.bit{position:absolute;font-size:28px;animation:fly 1.5s ease-out both}
+@keyframes fly{0%{opacity:0;transform:scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-120px) scale(1.4) rotate(20deg)}}
+.flat.bad .tenant{animation:angry .12s 20 alternate}
+@keyframes angry{from{transform:translateX(-4px) rotate(-3deg)}to{transform:translateX(4px) rotate(3deg)}}
+.party .flat .tenant{animation:jump .35s 6 alternate ease-out}
+.party .flat>svg{animation:glow .3s 7 alternate}
+@keyframes jump{to{transform:translateY(-9px)}}
+@keyframes glow{to{filter:brightness(1.3)}}
+#hand{position:absolute;z-index:11;font-size:38px;pointer-events:none;display:none;margin-left:-14px;animation:tap .6s infinite alternate;filter:drop-shadow(0 3px 4px #000a)}
+@keyframes tap{to{transform:translateY(10px)}}
+.stars{font-size:32px}
+.big.plain{background:#eceaf7}
+#map{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;gap:12px;overflow:auto;background:linear-gradient(#0e1233,#30356b 60%,#4a4a86);padding:calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));color:#fff;text-align:center}
+#map h2{font-size:26px}
+#street{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:390px}
+.house{display:flex;flex-direction:column;align-items:center;background:none;color:#fff;gap:2px}
+.toproof{width:100%;height:22px;background:#b8432f;clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
+.windows{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:5px;width:94%;min-height:76px;background:#9a4a39;border-bottom:6px solid #cdbfa6;margin-top:-2px;padding:6px}
+.windows u{width:36%;height:12px;border-radius:2px;background:#27346b;border:2px solid #e8dcc8;box-sizing:content-box}
+.solved .windows u{background:#ffe27a;box-shadow:0 0 7px #ffd45c}
+.current .windows{outline:3px solid #ffd45c}
+.house b{font-size:13px}.house small{font-size:12px;opacity:.85}
+.house.locked{opacity:.45}
+#mapclose{max-width:390px}
+@media (prefers-reduced-motion:reduce){.bit,.shout,.flat.bad .tenant,.party .flat .tenant,.party .flat>svg,#hand,.flat.hint{animation:none}}
+header h1{font-size:28px}
+#levels{gap:12px}#levels button+button::before{width:12px}
+.six header h1,.eight header h1{font-size:25px}
+main:not(.six) .flat{height:118px}
+.six .flat{height:92px}
+.six .flat .tenant svg.portrait{width:56px;height:66px}
+.eight .flat{height:72px}
+.eight .flat .tenant svg.portrait{width:46px;height:54px}
+.six,.eight{gap:6px}
+#levels{gap:8px}
+#levels button,.eight #levels button{width:31px;height:31px;font-size:13px}
+#levels button+button::before{width:8px}
+html,#map,#panel,#rules{scrollbar-width:none}
+#street{grid-template-columns:repeat(3,1fr);gap:14px 8px}
+.house b{font-size:11px}.house small{font-size:11px}
+.teaser{background:#f2f1fb;border-radius:12px;padding:8px;font-weight:700}
+.teaser small{display:block;font-size:10px;letter-spacing:1px;opacity:.6}
+.windows{min-height:54px;gap:3px;padding:4px}.windows u{height:7px}.toproof{height:16px}
+</style>
+</head>
+<body>
+<body>
+<main>
+  <header>
+    <button class="icon" id="openmap" aria-label="Mahalle haritası">🏘️</button>
+    <h1>Komşu <span>Var!</span></h1>
+    <button class="icon" id="mute" aria-label="Sesi aç veya kapat">🔊</button>
+    <nav id="levels" aria-label="Bölümler"></nav>
+  </header>
+  <div id="bubble" aria-live="polite"><span id="who" aria-hidden="true"></span><p id="words"></p></div>
+  <div id="building">
+    <span id="hearts" role="img"></span>
+    <svg id="roof" viewBox="0 -14 400 85" aria-hidden="true"></svg>
+    <div id="house"></div>
+    <svg id="ground" viewBox="0 -16 400 80" aria-hidden="true"></svg>
+  </div>
+  <div id="door"></div>
+  <div id="actions">
+    <button class="tool" id="openrules" aria-label="İstekleri göster">📋</button>
+    <button class="big" id="bell" disabled>🔔 Zili çal</button>
+    <button class="tool" id="hint" aria-label="İpucu al">💡</button>
+  </div>
+</main>
+<div id="ghost"></div>
+<div id="hand" aria-hidden="true">👆</div>
+<div id="fx"></div>
+<aside id="rules" aria-label="Kiracıların istekleri"><h2 id="ruletitle">İstekler</h2><ul id="rulelist"></ul><button class="big" id="ruleclose">Tamam</button></aside>
+<div id="panel" role="dialog" aria-live="assertive"></div>
+<div id="map" role="dialog" aria-label="Mahalle"><h2>🏘️ Mahalle</h2><p id="total"></p><div id="street"></div><button class="big" id="mapclose">Oyuna dön</button></div>
+<script src="portre.js"></script>
+<script src="bina.js"></script>
+<script src="bolumler.js"></script>
+<script src="oyun.js"></script>
+</body>
+</html>

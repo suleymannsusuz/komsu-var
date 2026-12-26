@@ -1,0 +1,6 @@
+# eski sürüm yedekleri yalnız bilgisayarda kalır
+*.v[0-9].js
+index.v1.html
+index.onceki.html
+apartman.html
+ucak.html
